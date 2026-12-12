@@ -37,6 +37,9 @@ window.OneSabas = (function () {
     const clean = String(inputNameOrEmail || "").trim().toLowerCase();
     if (!clean) return "";
     if (clean.includes("@")) return clean;
+    if (["ess", "esspary", "ms.esspary", "ms esspary"].includes(clean)) {
+      return `ess@${cfg.BOSS_EMAIL_DOMAIN}`;
+    }
     return `${clean}@${cfg.BOSS_EMAIL_DOMAIN}`;
   }
 
@@ -99,6 +102,7 @@ window.OneSabas = (function () {
     const mapsLink = `https://maps.google.com/?q=${record.latitude.toFixed(6)},${record.longitude.toFixed(6)}`;
     const lines = [
       "*ONE SABAS ATTENDANCE*",
+      "Hi Ms.Esspary,",
       `Employee: ${empLine}`,
       `Type: ${typeLabel}`,
       `Time: ${formatDateTime(record.created_at || new Date().toISOString())} (MYT)`,
