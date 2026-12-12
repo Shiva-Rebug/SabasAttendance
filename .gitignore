@@ -1,0 +1,12 @@
+# Environment & Secrets (never commit tokens or service keys)
+.env
+.env.*
+*.local
+
+# Dependencies / CLI caches
+node_modules/
+.netlify/
+
+# OS metadata
+.DS_Store
+Thumbs.db

@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Sabas — Employee Attendance Check-In</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23059669'/%3E%3Cpath d='M20 33l8 8 16-18' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/tailwind.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="./js/config.js"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <a href="./index.html" class="flex items-center gap-2.5">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </span>
+        <div>
+          <p class="text-sm font-bold tracking-tight text-slate-900">ONE SABAS</p>
+          <p class="text-xs text-slate-500">Employee Attendance System</p>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2">
+        <span id="liveClock" class="hidden rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 sm:inline-block">MYT --:--:--</span>
+        <nav class="flex items-center gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+          <a href="./index.html" class="rounded-lg bg-white px-3 py-1.5 text-emerald-700 shadow-sm">Check-In</a>
+          <a href="./approve.html" class="rounded-lg px-3 py-1.5 text-slate-600 transition hover:text-slate-900">Approve</a>
+          <a href="./admin.html" class="rounded-lg px-3 py-1.5 text-slate-600 transition hover:text-slate-900">Admin</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-2xl px-4 py-6 sm:py-10">
+    <!-- Status Banner -->
+    <div id="alertBanner" class="mb-6 hidden rounded-2xl border p-4 text-sm font-medium"></div>
+
+    <!-- SUCCESS PANEL (shown after attendance submission) -->
+    <section id="successPanel" class="hidden rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-8">
+      <div class="flex flex-col items-center text-center">
+        <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+          <svg class="h-9 w-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-800">
+          <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+          Status: PENDING Approval
+        </span>
+        <h1 class="mt-3 text-2xl font-bold tracking-tight text-slate-900">Attendance Submitted!</h1>
+        <p class="mt-1.5 max-w-md text-sm text-slate-600">
+          Your selfie and GPS OpenStreetMap location have been securely logged. Tap the WhatsApp button below to notify Boss immediately.
+        </p>
+      </div>
+
+      <div id="summaryDetails" class="mt-6 space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm"></div>
+
+      <div class="mt-6 space-y-3">
+        <a
+          id="whatsappActionLink"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-5 py-4 text-base font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+        >
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.52 3.48A11.82 11.82 0 0012.04 0C5.5 0 .17 5.33.17 11.87c0 2.09.55 4.13 1.59 5.93L0 24l6.38-1.67a11.84 11.84 0 005.66 1.44h.01c6.54 0 11.87-5.33 11.87-11.87 0-3.17-1.23-6.15-3.4-8.42zM12.05 21.76h-.01a9.86 9.86 0 01-5.03-1.38l-.36-.21-3.79.99 1.01-3.69-.24-.38a9.85 9.85 0 01-1.51-5.23c0-5.44 4.43-9.87 9.88-9.87 2.64 0 5.12 1.03 6.98 2.89a9.81 9.81 0 012.89 6.98c0 5.45-4.43 9.9-9.82 9.9zm5.42-7.39c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+          </svg>
+          <span>Send WhatsApp to Boss (+60 17-748 9628)</span>
+        </a>
+
+        <button
+          type="button"
+          id="btnResetForm"
+          class="w-full rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+        >
+          Submit Another Attendance
+        </button>
+      </div>
+    </section>
+
+    <!-- CHECK-IN FORM -->
+    <form id="attendanceForm" class="space-y-6" novalidate>
+      <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+        <div class="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Worker Attendance Check-In</h1>
+            <p class="mt-1 text-sm text-slate-500">Complete your details, take a live selfie, and verify GPS location.</p>
+          </div>
+          <span class="shrink-0 rounded-xl bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Step 1–3</span>
+        </div>
+
+        <!-- Attendance Type Toggle -->
+        <div class="mb-5">
+          <label class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">Attendance Action</label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="cursor-pointer">
+              <input type="radio" name="attendanceType" value="CLOCK_IN" class="peer sr-only" checked />
+              <div class="flex items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600 transition peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800">
+                <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                Clock In
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="attendanceType" value="CLOCK_OUT" class="peer sr-only" />
+              <div class="flex items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600 transition peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-800">
+                <span class="h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
+                Clock Out
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Worker Name & ID -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="sm:col-span-2">
+            <label for="employeeName" class="mb-1.5 block text-sm font-semibold text-slate-700">
+              Full Name <span class="text-rose-600">*</span>
+            </label>
+            <input
+              id="employeeName"
+              name="employeeName"
+              type="text"
+              required
+              maxlength="120"
+              placeholder="e.g. Ahmad Faiz bin Razak"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+            />
+          </div>
+          <div>
+            <label for="employeeId" class="mb-1.5 block text-sm font-semibold text-slate-700">
+              Staff ID <span class="text-xs font-normal text-slate-400">(Optional)</span>
+            </label>
+            <input
+              id="employeeId"
+              name="employeeId"
+              type="text"
+              maxlength="60"
+              placeholder="e.g. OS-108"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+            />
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <label for="notes" class="mb-1.5 block text-sm font-semibold text-slate-700">
+            Site / Shift Remarks <span class="text-xs font-normal text-slate-400">(Optional)</span>
+          </label>
+          <input
+            id="notes"
+            name="notes"
+            type="text"
+            maxlength="300"
+            placeholder="e.g. Morning shift at Main Warehouse"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+          />
+        </div>
+      </div>
+
+      <!-- STEP 2: SELFIE CAPTURE -->
+      <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Worker Selfie Verification <span class="text-rose-600">*</span></h2>
+            <p class="text-xs text-slate-500">Use your front camera or upload a live camera photo.</p>
+          </div>
+          <span id="selfieStatusBadge" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Required</span>
+        </div>
+
+        <!-- Preview / Video Frame -->
+        <div class="relative overflow-hidden rounded-2xl border-2 border-dashed border-slate-200 bg-slate-900 aspect-[4/3] flex items-center justify-center">
+          <div id="selfiePlaceholder" class="flex flex-col items-center px-6 text-center text-slate-300">
+            <svg class="mb-2.5 h-11 w-11 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+            </svg>
+            <p class="text-sm font-medium text-white">No selfie captured yet</p>
+            <p class="mt-1 text-xs text-slate-400">Tap "Open Camera" or "Camera / Photo File" below</p>
+          </div>
+
+          <video id="cameraStream" autoplay playsinline muted class="hidden h-full w-full object-cover"></video>
+          <img id="selfiePreview" alt="Captured worker selfie" class="hidden h-full w-full object-cover" />
+          <canvas id="selfieCanvas" class="hidden"></canvas>
+        </div>
+
+        <!-- Camera Controls -->
+        <div class="mt-4 flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            id="btnStartCamera"
+            class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Open Camera
+          </button>
+
+          <button
+            type="button"
+            id="btnCaptureSelfie"
+            class="hidden flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
+          >
+            Snap Selfie Now
+          </button>
+
+          <button
+            type="button"
+            id="btnRetakeSelfie"
+            class="hidden items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            Retake
+          </button>
+
+          <label class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+            <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Camera / Photo File</span>
+            <input id="fileSelfieInput" type="file" accept="image/jpeg,image/png,image/webp" capture="user" class="sr-only" />
+          </label>
+        </div>
+      </div>
+
+      <!-- STEP 3: GPS TO OPENSTREETMAP ADDRESS -->
+      <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">GPS &amp; OpenStreetMap Location <span class="text-rose-600">*</span></h2>
+            <p class="text-xs text-slate-500">Captures live GPS coordinates and resolves your street address via OpenStreetMap.</p>
+          </div>
+          <span id="gpsStatusBadge" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Not Detected</span>
+        </div>
+
+        <button
+          type="button"
+          id="btnDetectLocation"
+          class="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+          </svg>
+          <span id="btnDetectLocationLabel">Detect GPS &amp; Resolve OpenStreetMap Address</span>
+        </button>
+
+        <div id="locationResultBox" class="mt-4 hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span id="coordsText" class="font-mono font-medium text-slate-700"></span>
+            <a
+              id="osmExternalLink"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-semibold text-emerald-700 underline hover:text-emerald-800"
+            >
+              Verify on OpenStreetMap &rarr;
+            </a>
+          </div>
+          <p class="mt-2 text-xs font-bold uppercase tracking-wider text-slate-400">OpenStreetMap Address</p>
+          <p id="addressText" class="mt-0.5 font-medium leading-relaxed text-slate-900"></p>
+        </div>
+      </div>
+
+      <!-- SUBMIT BUTTON -->
+      <button
+        type="submit"
+        id="btnSubmitAttendance"
+        class="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span>Submit Attendance &amp; Generate WhatsApp Link</span>
+      </button>
+    </form>
+  </main>
+
+  <footer class="mx-auto max-w-2xl px-4 pb-10 pt-2 text-center text-xs text-slate-400">
+    One Sabas Employee Attendance System &bull; Protected by Supabase Row-Level Security &bull; Geocoding &copy; OpenStreetMap contributors
+  </footer>
+
+  <script>
+    (function () {
+      const supabaseAnon = window.OneSabas.createAnonClient();
+
+      // DOM elements
+      const liveClock = document.getElementById("liveClock");
+      const alertBanner = document.getElementById("alertBanner");
+      const attendanceForm = document.getElementById("attendanceForm");
+      const successPanel = document.getElementById("successPanel");
+      const summaryDetails = document.getElementById("summaryDetails");
+      const whatsappActionLink = document.getElementById("whatsappActionLink");
+      const btnResetForm = document.getElementById("btnResetForm");
+
+      const employeeNameInput = document.getElementById("employeeName");
+      const employeeIdInput = document.getElementById("employeeId");
+      const notesInput = document.getElementById("notes");
+
+      const selfiePlaceholder = document.getElementById("selfiePlaceholder");
+      const cameraStreamEl = document.getElementById("cameraStream");
+      const selfiePreviewEl = document.getElementById("selfiePreview");
+      const selfieCanvasEl = document.getElementById("selfieCanvas");
+      const selfieStatusBadge = document.getElementById("selfieStatusBadge");
+      const btnStartCamera = document.getElementById("btnStartCamera");
+      const btnCaptureSelfie = document.getElementById("btnCaptureSelfie");
+      const btnRetakeSelfie = document.getElementById("btnRetakeSelfie");
+      const fileSelfieInput = document.getElementById("fileSelfieInput");
+
+      const btnDetectLocation = document.getElementById("btnDetectLocation");
+      const btnDetectLocationLabel = document.getElementById("btnDetectLocationLabel");
+      const gpsStatusBadge = document.getElementById("gpsStatusBadge");
+      const locationResultBox = document.getElementById("locationResultBox");
+      const coordsText = document.getElementById("coordsText");
+      const addressText = document.getElementById("addressText");
+      const osmExternalLink = document.getElementById("osmExternalLink");
+
+      const btnSubmitAttendance = document.getElementById("btnSubmitAttendance");
+
+      // State
+      let activeStream = null;
+      let capturedSelfieBlob = null;
+      let locationState = null; // { latitude, longitude, accuracy, address }
+
+      // Live Malaysia Clock
+      function updateClock() {
+        liveClock.textContent = "MYT " + new Intl.DateTimeFormat("en-MY", {
+          timeZone: "Asia/Kuala_Lumpur",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        }).format(new Date());
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      function showAlert(message, type) {
+        alertBanner.className = "mb-6 rounded-2xl border p-4 text-sm font-medium ";
+        if (type === "error") {
+          alertBanner.className += "border-rose-200 bg-rose-50 text-rose-800";
+        } else if (type === "success") {
+          alertBanner.className += "border-emerald-200 bg-emerald-50 text-emerald-800";
+        } else {
+          alertBanner.className += "border-amber-200 bg-amber-50 text-amber-900";
+        }
+        alertBanner.textContent = message;
+        alertBanner.classList.remove("hidden");
+        alertBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function hideAlert() {
+        alertBanner.classList.add("hidden");
+      }
+
+      function stopCamera() {
+        if (activeStream) {
+          activeStream.getTracks().forEach((track) => track.stop());
+          activeStream = null;
+        }
+        cameraStreamEl.srcObject = null;
+        cameraStreamEl.classList.add("hidden");
+        btnCaptureSelfie.classList.add("hidden");
+        btnCaptureSelfie.classList.remove("inline-flex");
+      }
+
+      window.addEventListener("beforeunload", stopCamera);
+
+      function renderImageToBlob(sourceEl, sourceWidth, sourceHeight) {
+        return new Promise((resolve, reject) => {
+          const maxDim = 960;
+          let targetW = sourceWidth || 640;
+          let targetH = sourceHeight || 480;
+          if (targetW > maxDim || targetH > maxDim) {
+            const scale = Math.min(maxDim / targetW, maxDim / targetH);
+            targetW = Math.round(targetW * scale);
+            targetH = Math.round(targetH * scale);
+          }
+
+          selfieCanvasEl.width = targetW;
+          selfieCanvasEl.height = targetH;
+          const ctx = selfieCanvasEl.getContext("2d");
+          ctx.drawImage(sourceEl, 0, 0, targetW, targetH);
+
+          // Timestamp watermark bar at bottom
+          const stamp = "ONE SABAS • " + window.OneSabas.formatDateTime(new Date().toISOString()) + " MYT";
+          ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+          ctx.fillRect(0, targetH - 34, targetW, 34);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 13px system-ui, -apple-system, sans-serif";
+          ctx.fillText(stamp, 12, targetH - 12);
+
+          selfieCanvasEl.toBlob(
+            (blob) => {
+              if (!blob) {
+                reject(new Error("Could not encode selfie image."));
+                return;
+              }
+              resolve({
+                blob,
+                previewUrl: selfieCanvasEl.toDataURL("image/jpeg", 0.85)
+              });
+            },
+            "image/jpeg",
+            0.84
+          );
+        });
+      }
+
+      function setCapturedSelfie(blob, previewUrl) {
+        capturedSelfieBlob = blob;
+        stopCamera();
+        selfiePlaceholder.classList.add("hidden");
+        selfiePreviewEl.src = previewUrl;
+        selfiePreviewEl.classList.remove("hidden");
+
+        btnStartCamera.classList.add("hidden");
+        btnRetakeSelfie.classList.remove("hidden");
+        btnRetakeSelfie.classList.add("inline-flex");
+
+        const kb = Math.max(1, Math.round(blob.size / 1024));
+        selfieStatusBadge.textContent = `Ready (${kb} KB)`;
+        selfieStatusBadge.className = "rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800";
+      }
+
+      btnStartCamera.addEventListener("click", async () => {
+        hideAlert();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showAlert("Live camera API is unavailable in this browser. Please use the 'Camera / Photo File' button.", "info");
+          return;
+        }
+        try {
+          stopCamera();
+          activeStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } },
+            audio: false
+          });
+          cameraStreamEl.srcObject = activeStream;
+          selfiePlaceholder.classList.add("hidden");
+          selfiePreviewEl.classList.add("hidden");
+          cameraStreamEl.classList.remove("hidden");
+
+          btnStartCamera.classList.add("hidden");
+          btnCaptureSelfie.classList.remove("hidden");
+          btnCaptureSelfie.classList.add("inline-flex");
+        } catch (err) {
+          showAlert("Could not open live camera (" + (err.message || "permission denied") + "). You can select 'Camera / Photo File' instead.", "info");
+        }
+      });
+
+      btnCaptureSelfie.addEventListener("click", async () => {
+        try {
+          const vw = cameraStreamEl.videoWidth || 640;
+          const vh = cameraStreamEl.videoHeight || 480;
+          const { blob, previewUrl } = await renderImageToBlob(cameraStreamEl, vw, vh);
+          setCapturedSelfie(blob, previewUrl);
+        } catch (err) {
+          showAlert(err.message || "Failed to capture selfie frame.", "error");
+        }
+      });
+
+      btnRetakeSelfie.addEventListener("click", () => {
+        capturedSelfieBlob = null;
+        selfiePreviewEl.src = "";
+        selfiePreviewEl.classList.add("hidden");
+        selfiePlaceholder.classList.remove("hidden");
+        btnRetakeSelfie.classList.add("hidden");
+        btnRetakeSelfie.classList.remove("inline-flex");
+        btnStartCamera.classList.remove("hidden");
+        fileSelfieInput.value = "";
+        selfieStatusBadge.textContent = "Required";
+        selfieStatusBadge.className = "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600";
+      });
+
+      fileSelfieInput.addEventListener("change", (e) => {
+        hideAlert();
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        img.onload = async () => {
+          try {
+            const { blob, previewUrl } = await renderImageToBlob(img, img.naturalWidth, img.naturalHeight);
+            setCapturedSelfie(blob, previewUrl);
+          } catch (err) {
+            showAlert(err.message || "Failed to process selected photo.", "error");
+          } finally {
+            URL.revokeObjectURL(objectUrl);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          showAlert("Selected file could not be read as an image.", "error");
+        };
+        img.src = objectUrl;
+      });
+
+      // GPS + OpenStreetMap Reverse Geocoding
+      async function reverseGeocodeOSM(lat, lon) {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=18&addressdetails=1`;
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            "Accept": "application/json",
+            "Accept-Language": "en"
+          }
+        });
+        if (!response.ok) {
+          throw new Error(`OpenStreetMap HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        if (data && data.display_name) {
+          return data.display_name;
+        }
+        throw new Error("No street address returned for coordinates");
+      }
+
+      btnDetectLocation.addEventListener("click", () => {
+        hideAlert();
+        if (!navigator.geolocation) {
+          showAlert("Geolocation is not supported by your browser.", "error");
+          return;
+        }
+
+        btnDetectLocation.disabled = true;
+        btnDetectLocationLabel.textContent = "Acquiring GPS satellites...";
+        gpsStatusBadge.textContent = "Locating...";
+        gpsStatusBadge.className = "rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800";
+
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const latitude = pos.coords.latitude;
+            const longitude = pos.coords.longitude;
+            const accuracy = pos.coords.accuracy ? Math.round(pos.coords.accuracy) : null;
+
+            btnDetectLocationLabel.textContent = "Resolving OpenStreetMap address...";
+            let resolvedAddress = "";
+            try {
+              resolvedAddress = await reverseGeocodeOSM(latitude, longitude);
+            } catch (_) {
+              resolvedAddress = `GPS Coordinates (${latitude.toFixed(6)}, ${longitude.toFixed(6)}) — OpenStreetMap lookup unavailable`;
+            }
+
+            locationState = {
+              latitude,
+              longitude,
+              accuracy,
+              address: resolvedAddress
+            };
+
+            coordsText.textContent = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}` + (accuracy ? ` (±${accuracy}m)` : "");
+            addressText.textContent = resolvedAddress;
+            osmExternalLink.href = `https://www.openstreetmap.org/?mlat=${latitude.toFixed(6)}&mlon=${longitude.toFixed(6)}#map=17/${latitude.toFixed(6)}/${longitude.toFixed(6)}`;
+            locationResultBox.classList.remove("hidden");
+
+            gpsStatusBadge.textContent = "GPS Verified";
+            gpsStatusBadge.className = "rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800";
+            btnDetectLocationLabel.textContent = "Refresh GPS & OpenStreetMap Address";
+            btnDetectLocation.disabled = false;
+          },
+          (err) => {
+            btnDetectLocation.disabled = false;
+            btnDetectLocationLabel.textContent = "Detect GPS & Resolve OpenStreetMap Address";
+            gpsStatusBadge.textContent = "GPS Failed";
+            gpsStatusBadge.className = "rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800";
+
+            let reason = "Unable to retrieve GPS coordinates.";
+            if (err.code === 1) reason = "Location permission was denied. Please allow Location access in your browser settings.";
+            else if (err.code === 2) reason = "GPS position is currently unavailable on this device.";
+            else if (err.code === 3) reason = "GPS request timed out. Please move near an open area and try again.";
+            showAlert(reason, "error");
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+          }
+        );
+      });
+
+      // Form Submission -> Upload Selfie -> Insert PENDING Record -> Show Pre-filled WhatsApp Link
+      attendanceForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideAlert();
+
+        const employeeName = employeeNameInput.value.trim();
+        const employeeId = employeeIdInput.value.trim() || null;
+        const notes = notesInput.value.trim() || null;
+        const typeRadio = attendanceForm.querySelector('input[name="attendanceType"]:checked');
+        const attendanceType = typeRadio ? typeRadio.value : "CLOCK_IN";
+
+        if (!employeeName) {
+          showAlert("Please enter your full name.", "error");
+          employeeNameInput.focus();
+          return;
+        }
+        if (!capturedSelfieBlob) {
+          showAlert("Please capture or upload a worker selfie before submitting.", "error");
+          return;
+        }
+        if (!locationState) {
+          showAlert("Please click 'Detect GPS & Resolve OpenStreetMap Address' before submitting.", "error");
+          return;
+        }
+
+        const originalBtnText = btnSubmitAttendance.innerHTML;
+        btnSubmitAttendance.disabled = true;
+        btnSubmitAttendance.innerHTML = "<span>Uploading selfie &amp; saving attendance...</span>";
+
+        try {
+          const recordId = (window.crypto && window.crypto.randomUUID)
+            ? window.crypto.randomUUID()
+            : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+                const r = (Math.random() * 16) | 0;
+                const v = c === "x" ? r : (r & 0x3) | 0x8;
+                return v.toString(16);
+              });
+
+          const todayYmd = window.OneSabas.formatDateYMD(new Date().toISOString());
+          const selfiePath = `uploads/${todayYmd}/${recordId}.jpg`;
+
+          // 1. Upload selfie to Supabase Storage 'selfies' bucket
+          const { error: uploadErr } = await supabaseAnon.storage
+            .from("selfies")
+            .upload(selfiePath, capturedSelfieBlob, {
+              contentType: "image/jpeg",
+              upsert: false
+            });
+
+          if (uploadErr) {
+            throw new Error("Selfie upload failed: " + uploadErr.message);
+          }
+
+          // 2. Insert PENDING attendance row (return=minimal, strict anon INSERT-only RLS)
+          const nowIso = new Date().toISOString();
+          const payload = {
+            id: recordId,
+            employee_name: employeeName,
+            employee_id: employeeId,
+            attendance_type: attendanceType,
+            notes: notes,
+            latitude: locationState.latitude,
+            longitude: locationState.longitude,
+            accuracy_meters: locationState.accuracy,
+            address: locationState.address,
+            selfie_path: selfiePath,
+            status: "PENDING"
+          };
+
+          const { error: insertErr } = await supabaseAnon
+            .from("attendance")
+            .insert(payload);
+
+          if (insertErr) {
+            throw new Error("Attendance save failed: " + insertErr.message);
+          }
+
+          // 3. Build pre-filled WhatsApp URL to 60177489628
+          const approveUrl = new URL(`./approve.html?id=${encodeURIComponent(recordId)}`, window.location.href).href;
+          const waUrl = window.OneSabas.buildWhatsAppUrl({ ...payload, created_at: nowIso }, approveUrl);
+
+          const esc = window.OneSabas.escapeHtml;
+          const typeBadge = attendanceType === "CLOCK_OUT" ? "Clock Out" : "Clock In";
+          summaryDetails.innerHTML = `
+            <div class="flex justify-between gap-4"><span class="text-slate-500">Employee</span><span class="font-bold text-slate-900">${esc(employeeName)}${employeeId ? " (" + esc(employeeId) + ")" : ""}</span></div>
+            <div class="flex justify-between gap-4"><span class="text-slate-500">Action</span><span class="font-semibold text-slate-900">${esc(typeBadge)}</span></div>
+            <div class="flex justify-between gap-4"><span class="text-slate-500">Timestamp</span><span class="font-medium text-slate-800">${esc(window.OneSabas.formatDateTime(nowIso))} MYT</span></div>
+            <div class="border-t border-slate-200 pt-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-400">OpenStreetMap Address</p>
+              <p class="mt-0.5 text-slate-800">${esc(locationState.address)}</p>
+            </div>
+          `;
+
+          whatsappActionLink.href = waUrl;
+          attendanceForm.classList.add("hidden");
+          successPanel.classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+          showAlert(err.message || "Unexpected error while submitting attendance.", "error");
+        } finally {
+          btnSubmitAttendance.disabled = false;
+          btnSubmitAttendance.innerHTML = originalBtnText;
+        }
+      });
+
+      btnResetForm.addEventListener("click", () => {
+        attendanceForm.reset();
+        btnRetakeSelfie.click();
+        locationState = null;
+        locationResultBox.classList.add("hidden");
+        gpsStatusBadge.textContent = "Not Detected";
+        gpsStatusBadge.className = "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600";
+        btnDetectLocationLabel.textContent = "Detect GPS & Resolve OpenStreetMap Address";
+        successPanel.classList.add("hidden");
+        attendanceForm.classList.remove("hidden");
+        hideAlert();
+      });
+    })();
+  </script>
+</body>
+</html>

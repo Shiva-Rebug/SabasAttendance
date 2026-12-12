@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Sabas — Boss Attendance Approval</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23059669'/%3E%3Cpath d='M20 33l8 8 16-18' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/tailwind.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="./js/config.js"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <a href="./index.html" class="flex items-center gap-2.5">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </span>
+        <div>
+          <p class="text-sm font-bold tracking-tight text-slate-900">ONE SABAS</p>
+          <p class="text-xs text-slate-500">Boss Approval Portal</p>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2">
+        <nav class="flex items-center gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+          <a href="./index.html" class="rounded-lg px-3 py-1.5 text-slate-600 transition hover:text-slate-900">Check-In</a>
+          <a href="./approve.html" class="rounded-lg bg-white px-3 py-1.5 text-emerald-700 shadow-sm">Approve</a>
+          <a href="./admin.html" class="rounded-lg px-3 py-1.5 text-slate-600 transition hover:text-slate-900">Admin</a>
+        </nav>
+        <button
+          type="button"
+          id="btnSignOut"
+          class="hidden rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+        >
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-4xl px-4 py-6 sm:py-10">
+    <!-- Toast / Alert Banner -->
+    <div id="statusToast" class="mb-6 hidden rounded-2xl border p-4 text-sm font-medium"></div>
+
+    <!-- BOSS LOGIN VIEW -->
+    <section id="loginSection" class="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <div class="mb-6 text-center">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">Boss Sign In Required</h1>
+        <p class="mt-1 text-sm text-slate-500">Authenticate as Boss to review selfies and approve or reject attendance.</p>
+      </div>
+
+      <form id="bossLoginForm" class="space-y-4">
+        <div>
+          <label for="bossName" class="mb-1.5 block text-sm font-semibold text-slate-700">Boss Name</label>
+          <input
+            id="bossName"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="Ess"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+          />
+        </div>
+        <div>
+          <label for="bossPassword" class="mb-1.5 block text-sm font-semibold text-slate-700">Password</label>
+          <input
+            id="bossPassword"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••••"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+          />
+        </div>
+        <button
+          type="submit"
+          id="btnLoginSubmit"
+          class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+        >
+          Sign In to Approval Queue
+        </button>
+      </form>
+    </section>
+
+    <!-- AUTHENTICATED BOSS APPROVAL QUEUE -->
+    <section id="approvalSection" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-bold text-slate-900">Attendance Review Queue</h1>
+            <span id="bossBadge" class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">Boss: Ess</span>
+          </div>
+          <p class="mt-0.5 text-sm text-slate-500">Review worker selfies and OpenStreetMap GPS locations before approving.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+            <button type="button" id="tabPending" class="rounded-lg bg-white px-3 py-1.5 text-slate-900 shadow-sm">
+              Pending (<span id="countPending">0</span>)
+            </button>
+            <button type="button" id="tabAll" class="rounded-lg px-3 py-1.5 text-slate-600 hover:text-slate-900">
+              All Recent (<span id="countAll">0</span>)
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="btnRefreshQueue"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Highlighted Deep-Linked Record (when ?id=... is in URL) -->
+      <div id="targetRecordContainer" class="hidden space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Linked from WhatsApp Notification</p>
+          <button type="button" id="btnClearTarget" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Show full queue</button>
+        </div>
+        <div id="targetRecordCard"></div>
+      </div>
+
+      <!-- Queue Cards List -->
+      <div id="queueList" class="space-y-4"></div>
+    </section>
+  </main>
+
+  <!-- Full-screen Selfie Lightbox Modal -->
+  <div id="selfieModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="relative max-h-[90vh] max-w-2xl overflow-hidden rounded-3xl bg-white p-3 shadow-2xl">
+      <div class="mb-2 flex items-center justify-between px-2 pt-1">
+        <p id="modalCaption" class="text-sm font-bold text-slate-900">Worker Selfie</p>
+        <button type="button" id="btnCloseModal" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200">
+          Close &times;
+        </button>
+      </div>
+      <img id="modalImage" src="" alt="Full resolution worker selfie" class="max-h-[78vh] w-auto rounded-2xl object-contain" />
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const bossClient = window.OneSabas.createBossClient();
+      const esc = window.OneSabas.escapeHtml;
+
+      const params = new URLSearchParams(window.location.search);
+      let targetRecordId = params.get("id") || "";
+
+      const statusToast = document.getElementById("statusToast");
+      const loginSection = document.getElementById("loginSection");
+      const approvalSection = document.getElementById("approvalSection");
+      const bossLoginForm = document.getElementById("bossLoginForm");
+      const bossNameInput = document.getElementById("bossName");
+      const bossPasswordInput = document.getElementById("bossPassword");
+      const btnLoginSubmit = document.getElementById("btnLoginSubmit");
+      const btnSignOut = document.getElementById("btnSignOut");
+      const bossBadge = document.getElementById("bossBadge");
+
+      const tabPending = document.getElementById("tabPending");
+      const tabAll = document.getElementById("tabAll");
+      const countPending = document.getElementById("countPending");
+      const countAll = document.getElementById("countAll");
+      const btnRefreshQueue = document.getElementById("btnRefreshQueue");
+
+      const targetRecordContainer = document.getElementById("targetRecordContainer");
+      const targetRecordCard = document.getElementById("targetRecordCard");
+      const btnClearTarget = document.getElementById("btnClearTarget");
+      const queueList = document.getElementById("queueList");
+
+      const selfieModal = document.getElementById("selfieModal");
+      const modalImage = document.getElementById("modalImage");
+      const modalCaption = document.getElementById("modalCaption");
+      const btnCloseModal = document.getElementById("btnCloseModal");
+
+      let currentUser = null;
+      let allRecords = [];
+      let activeTab = "PENDING"; // "PENDING" | "ALL"
+
+      function showToast(msg, variant) {
+        statusToast.className = "mb-6 rounded-2xl border p-4 text-sm font-medium ";
+        if (variant === "error") {
+          statusToast.className += "border-rose-200 bg-rose-50 text-rose-800";
+        } else {
+          statusToast.className += "border-emerald-200 bg-emerald-50 text-emerald-800";
+        }
+        statusToast.textContent = msg;
+        statusToast.classList.remove("hidden");
+      }
+
+      function hideToast() {
+        statusToast.classList.add("hidden");
+      }
+
+      function statusBadgeHtml(status) {
+        if (status === "APPROVED") {
+          return '<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800"><span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>APPROVED</span>';
+        }
+        if (status === "REJECTED") {
+          return '<span class="inline-flex items-center gap-1.5 rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-800"><span class="h-1.5 w-1.5 rounded-full bg-rose-600"></span>REJECTED</span>';
+        }
+        return '<span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>PENDING</span>';
+      }
+
+      function renderCard(record, highlight) {
+        const typeLabel = record.attendance_type === "CLOCK_OUT" ? "Clock Out" : "Clock In";
+        const typeClass = record.attendance_type === "CLOCK_OUT"
+          ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+          : "bg-sky-50 text-sky-700 border-sky-200";
+        const osmUrl = `https://www.openstreetmap.org/?mlat=${record.latitude.toFixed(6)}&mlon=${record.longitude.toFixed(6)}#map=17/${record.latitude.toFixed(6)}/${record.longitude.toFixed(6)}`;
+        const gmapsUrl = `https://maps.google.com/?q=${record.latitude.toFixed(6)},${record.longitude.toFixed(6)}`;
+        const borderStyle = highlight
+          ? "border-2 border-emerald-500 ring-4 ring-emerald-500/10"
+          : "border border-slate-200";
+
+        const selfieImgHtml = record.signed_selfie_url
+          ? `<img src="${esc(record.signed_selfie_url)}" alt="Selfie of ${esc(record.employee_name)}" data-selfie-url="${esc(record.signed_selfie_url)}" data-selfie-caption="${esc(record.employee_name)} — ${esc(window.OneSabas.formatDateTime(record.created_at))}" class="js-open-selfie h-44 w-full cursor-zoom-in rounded-2xl object-cover sm:h-40 sm:w-44 shrink-0 border border-slate-200 bg-slate-100" />`
+          : `<div class="flex h-40 w-44 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-xs text-slate-400">Selfie unavailable</div>`;
+
+        const approveDisabled = record.status === "APPROVED" ? "disabled opacity-50 cursor-not-allowed" : "";
+        const rejectDisabled = record.status === "REJECTED" ? "disabled opacity-50 cursor-not-allowed" : "";
+
+        return `
+          <article class="rounded-3xl ${borderStyle} bg-white p-5 shadow-sm transition">
+            <div class="flex flex-col gap-5 sm:flex-row">
+              ${selfieImgHtml}
+              <div class="flex-1 space-y-3">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h2 class="text-lg font-bold text-slate-900">${esc(record.employee_name)}</h2>
+                      ${record.employee_id ? `<span class="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">${esc(record.employee_id)}</span>` : ""}
+                      <span class="rounded-lg border px-2.5 py-0.5 text-xs font-bold ${typeClass}">${esc(typeLabel)}</span>
+                    </div>
+                    <p class="mt-0.5 text-xs font-medium text-slate-500">Submitted: ${esc(window.OneSabas.formatDateTime(record.created_at))} MYT</p>
+                  </div>
+                  ${statusBadgeHtml(record.status)}
+                </div>
+
+                <div class="rounded-2xl border border-slate-100 bg-slate-50 p-3 text-xs text-slate-700">
+                  <p class="font-semibold text-slate-900">${esc(record.address)}</p>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-3 text-slate-500">
+                    <span class="font-mono">${record.latitude.toFixed(6)}, ${record.longitude.toFixed(6)}</span>
+                    ${record.accuracy_meters ? `<span>±${Math.round(record.accuracy_meters)}m</span>` : ""}
+                    <a href="${esc(osmUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 hover:underline">OpenStreetMap &nearr;</a>
+                    <a href="${esc(gmapsUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 hover:underline">Google Maps &nearr;</a>
+                  </div>
+                </div>
+
+                ${record.notes ? `<p class="text-xs text-slate-600"><span class="font-semibold text-slate-700">Remarks:</span> ${esc(record.notes)}</p>` : ""}
+
+                <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    data-action="APPROVED"
+                    data-id="${esc(record.id)}"
+                    ${record.status === "APPROVED" ? "disabled" : ""}
+                    class="js-status-btn inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 ${approveDisabled}"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    data-action="REJECTED"
+                    data-id="${esc(record.id)}"
+                    ${record.status === "REJECTED" ? "disabled" : ""}
+                    class="js-status-btn inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-5 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-100 ${rejectDisabled}"
+                  >
+                    Reject
+                  </button>
+                  ${record.reviewed_at ? `<span class="text-xs text-slate-400">Reviewed ${esc(window.OneSabas.formatDateTime(record.reviewed_at))}</span>` : ""}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderAll() {
+        const pendingRecords = allRecords.filter((r) => r.status === "PENDING");
+        countPending.textContent = String(pendingRecords.length);
+        countAll.textContent = String(allRecords.length);
+
+        if (activeTab === "PENDING") {
+          tabPending.className = "rounded-lg bg-white px-3 py-1.5 text-slate-900 shadow-sm";
+          tabAll.className = "rounded-lg px-3 py-1.5 text-slate-600 hover:text-slate-900";
+        } else {
+          tabAll.className = "rounded-lg bg-white px-3 py-1.5 text-slate-900 shadow-sm";
+          tabPending.className = "rounded-lg px-3 py-1.5 text-slate-600 hover:text-slate-900";
+        }
+
+        // Target record from ?id=...
+        if (targetRecordId) {
+          const target = allRecords.find((r) => r.id === targetRecordId);
+          if (target) {
+            targetRecordCard.innerHTML = renderCard(target, true);
+            targetRecordContainer.classList.remove("hidden");
+          } else {
+            targetRecordContainer.classList.add("hidden");
+          }
+        } else {
+          targetRecordContainer.classList.add("hidden");
+        }
+
+        const listToRender = (activeTab === "PENDING" ? pendingRecords : allRecords).filter(
+          (r) => !targetRecordId || r.id !== targetRecordId
+        );
+
+        if (listToRender.length === 0) {
+          queueList.innerHTML = `
+            <div class="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
+              <p class="text-base font-bold text-slate-700">${activeTab === "PENDING" ? "All caught up — no pending attendance records!" : "No attendance records found yet."}</p>
+              <p class="mt-1 text-xs text-slate-500">New check-ins from workers will appear here automatically when refreshed.</p>
+            </div>
+          `;
+        } else {
+          queueList.innerHTML = listToRender.map((r) => renderCard(r, false)).join("");
+        }
+      }
+
+      async function loadAttendanceQueue() {
+        btnRefreshQueue.disabled = true;
+        btnRefreshQueue.textContent = "Loading...";
+        try {
+          const { data, error } = await bossClient
+            .from("attendance")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(200);
+
+          if (error) throw error;
+          allRecords = await window.OneSabas.attachSignedSelfieUrls(bossClient, data || [], 3600);
+          renderAll();
+        } catch (err) {
+          showToast("Failed to load attendance queue: " + (err.message || "Unknown error"), "error");
+        } finally {
+          btnRefreshQueue.disabled = false;
+          btnRefreshQueue.textContent = "Refresh";
+        }
+      }
+
+      async function handleStatusUpdate(recordId, newStatus, buttonEl) {
+        hideToast();
+        const prevText = buttonEl.textContent;
+        buttonEl.disabled = true;
+        buttonEl.textContent = "Saving...";
+        try {
+          const reviewedAt = new Date().toISOString();
+          const { data, error } = await bossClient
+            .from("attendance")
+            .update({
+              status: newStatus,
+              reviewed_at: reviewedAt,
+              reviewed_by: currentUser.id
+            })
+            .eq("id", recordId)
+            .select()
+            .single();
+
+          if (error) throw error;
+
+          allRecords = allRecords.map((rec) =>
+            rec.id === recordId
+              ? { ...rec, status: data.status, reviewed_at: data.reviewed_at, reviewed_by: data.reviewed_by }
+              : rec
+          );
+          renderAll();
+          showToast(`Attendance for ${data.employee_name} marked as ${newStatus}.`, "success");
+        } catch (err) {
+          buttonEl.disabled = false;
+          buttonEl.textContent = prevText;
+          showToast("Could not update status: " + (err.message || "Permission denied"), "error");
+        }
+      }
+
+      document.addEventListener("click", (e) => {
+        const statusBtn = e.target.closest(".js-status-btn");
+        if (statusBtn && !statusBtn.disabled) {
+          const id = statusBtn.getAttribute("data-id");
+          const action = statusBtn.getAttribute("data-action");
+          if (id && action) {
+            handleStatusUpdate(id, action, statusBtn);
+          }
+          return;
+        }
+
+        const selfieImg = e.target.closest(".js-open-selfie");
+        if (selfieImg) {
+          modalImage.src = selfieImg.getAttribute("data-selfie-url") || "";
+          modalCaption.textContent = selfieImg.getAttribute("data-selfie-caption") || "Worker Selfie";
+          selfieModal.classList.remove("hidden");
+          selfieModal.classList.add("flex");
+        }
+      });
+
+      btnCloseModal.addEventListener("click", () => {
+        selfieModal.classList.add("hidden");
+        selfieModal.classList.remove("flex");
+        modalImage.src = "";
+      });
+
+      selfieModal.addEventListener("click", (e) => {
+        if (e.target === selfieModal) btnCloseModal.click();
+      });
+
+      tabPending.addEventListener("click", () => {
+        activeTab = "PENDING";
+        renderAll();
+      });
+
+      tabAll.addEventListener("click", () => {
+        activeTab = "ALL";
+        renderAll();
+      });
+
+      btnClearTarget.addEventListener("click", () => {
+        targetRecordId = "";
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, "", cleanUrl);
+        renderAll();
+      });
+
+      btnRefreshQueue.addEventListener("click", loadAttendanceQueue);
+
+      function enterAuthenticatedState(user) {
+        currentUser = user;
+        const displayName = (user.user_metadata && user.user_metadata.name) || "Ess";
+        bossBadge.textContent = `Boss: ${displayName}`;
+        loginSection.classList.add("hidden");
+        approvalSection.classList.remove("hidden");
+        btnSignOut.classList.remove("hidden");
+        loadAttendanceQueue();
+      }
+
+      function enterLoggedOutState() {
+        currentUser = null;
+        allRecords = [];
+        approvalSection.classList.add("hidden");
+        btnSignOut.classList.add("hidden");
+        loginSection.classList.remove("hidden");
+      }
+
+      bossLoginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideToast();
+
+        const email = window.OneSabas.resolveBossEmail(bossNameInput.value);
+        const password = bossPasswordInput.value;
+
+        btnLoginSubmit.disabled = true;
+        btnLoginSubmit.textContent = "Signing in...";
+        try {
+          const { data, error } = await bossClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          if (!window.OneSabas.isBossUser(data.user)) {
+            await bossClient.auth.signOut();
+            throw new Error("Account does not have Boss authorization.");
+          }
+          bossPasswordInput.value = "";
+          enterAuthenticatedState(data.user);
+        } catch (err) {
+          showToast("Login failed: " + (err.message || "Invalid Boss credentials"), "error");
+        } finally {
+          btnLoginSubmit.disabled = false;
+          btnLoginSubmit.textContent = "Sign In to Approval Queue";
+        }
+      });
+
+      btnSignOut.addEventListener("click", async () => {
+        await bossClient.auth.signOut();
+        enterLoggedOutState();
+      });
+
+      // Initialize session on page load
+      (async function initSession() {
+        const { data } = await bossClient.auth.getSession();
+        const user = data && data.session && data.session.user;
+        if (user && window.OneSabas.isBossUser(user)) {
+          enterAuthenticatedState(user);
+        } else {
+          enterLoggedOutState();
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Sabas — Boss Admin Dashboard &amp; CSV Export</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23059669'/%3E%3Cpath d='M20 33l8 8 16-18' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/tailwind.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="./js/config.js"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <a href="./index.html" class="flex items-center gap-2.5">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </span>
+        <div>
+          <p class="text-sm font-bold tracking-tight text-slate-900">ONE SABAS</p>
+          <p class="text-xs text-slate-500">Attendance Admin &amp; Reports</p>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2">
+        <nav class="flex items-center gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+          <a href="./index.html" class="rounded-lg px-3 py-1.5 text-slate-600 transition hover:text-slate-900">Check-In</a>
+          <a href="./approve.html" class="rounded-lg px-3 py-1.5 text-slate-600 transition hover:text-slate-900">Approve</a>
+          <a href="./admin.html" class="rounded-lg bg-white px-3 py-1.5 text-emerald-700 shadow-sm">Admin</a>
+        </nav>
+        <button
+          type="button"
+          id="btnSignOut"
+          class="hidden rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+        >
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+    <!-- Toast / Alert -->
+    <div id="adminToast" class="mb-6 hidden rounded-2xl border p-4 text-sm font-medium"></div>
+
+    <!-- BOSS LOGIN VIEW -->
+    <section id="loginSection" class="mx-auto my-6 max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <div class="mb-6 text-center">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">Admin Portal Sign In</h1>
+        <p class="mt-1 text-sm text-slate-500">Boss credentials required to view attendance logs and export CSV reports.</p>
+      </div>
+
+      <form id="bossLoginForm" class="space-y-4">
+        <div>
+          <label for="bossName" class="mb-1.5 block text-sm font-semibold text-slate-700">Name</label>
+          <input
+            id="bossName"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="Ess"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+          />
+        </div>
+        <div>
+          <label for="bossPassword" class="mb-1.5 block text-sm font-semibold text-slate-700">Password</label>
+          <input
+            id="bossPassword"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••••"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+          />
+        </div>
+        <button
+          type="submit"
+          id="btnLoginSubmit"
+          class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+        >
+          Sign In as Boss
+        </button>
+      </form>
+    </section>
+
+    <!-- AUTHENTICATED ADMIN DASHBOARD -->
+    <section id="dashboardSection" class="hidden space-y-6">
+      <!-- Top Header & CSV Action -->
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Attendance Records &amp; Reports</h1>
+            <span id="bossIdentityBadge" class="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-bold text-emerald-800">Boss: Ess</span>
+          </div>
+          <p class="mt-0.5 text-sm text-slate-500">Filter employee logs by name, status, type, or date range and export to CSV.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            id="btnRefreshAdmin"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          >
+            Refresh Data
+          </button>
+          <button
+            type="button"
+            id="btnExportCsv"
+            class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>Export CSV (<span id="exportCountLabel">0</span>)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Showing</p>
+          <p id="kpiShowing" class="mt-1 text-2xl font-bold text-slate-900">0</p>
+        </div>
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-amber-700">Pending</p>
+          <p id="kpiPending" class="mt-1 text-2xl font-bold text-amber-900">0</p>
+        </div>
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Approved</p>
+          <p id="kpiApproved" class="mt-1 text-2xl font-bold text-emerald-900">0</p>
+        </div>
+        <div class="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-rose-700">Rejected</p>
+          <p id="kpiRejected" class="mt-1 text-2xl font-bold text-rose-900">0</p>
+        </div>
+        <div class="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:col-span-1">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Today (MYT)</p>
+          <p id="kpiToday" class="mt-1 text-2xl font-bold text-slate-900">0</p>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div class="lg:col-span-2">
+            <label for="filterSearch" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Search Employee / Address</label>
+            <input
+              id="filterSearch"
+              type="text"
+              placeholder="Search name, staff ID, address..."
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+            />
+          </div>
+
+          <div>
+            <label for="filterStatus" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Status</label>
+            <select
+              id="filterStatus"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="PENDING">PENDING</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="REJECTED">REJECTED</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterType" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">Action Type</label>
+            <select
+              id="filterType"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+            >
+              <option value="ALL">All Actions</option>
+              <option value="CLOCK_IN">Clock In</option>
+              <option value="CLOCK_OUT">Clock Out</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterDateFrom" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">From Date</label>
+            <input
+              id="filterDateFrom"
+              type="date"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+            />
+          </div>
+
+          <div>
+            <label for="filterDateTo" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">To Date</label>
+            <input
+              id="filterDateTo"
+              type="date"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+            />
+          </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-semibold text-slate-400">Quick Range:</span>
+            <button type="button" data-range="TODAY" class="js-quick-range rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-200">Today</button>
+            <button type="button" data-range="7DAYS" class="js-quick-range rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-200">Last 7 Days</button>
+            <button type="button" data-range="ALL" class="js-quick-range rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-200">All Dates</button>
+          </div>
+          <button type="button" id="btnResetFilters" class="font-semibold text-emerald-700 hover:text-emerald-800">
+            Reset All Filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Attendance Table -->
+      <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-4 py-3.5">Date &amp; Time (MYT)</th>
+                <th class="px-4 py-3.5">Employee</th>
+                <th class="px-4 py-3.5">Type</th>
+                <th class="px-4 py-3.5">Selfie</th>
+                <th class="px-4 py-3.5">OpenStreetMap Address &amp; GPS</th>
+                <th class="px-4 py-3.5">Status</th>
+                <th class="px-4 py-3.5 text-right">Quick Action</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTableBody" class="divide-y divide-slate-100 bg-white">
+              <tr>
+                <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-400">Loading records...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-screen Selfie Lightbox Modal -->
+  <div id="selfieModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="relative max-h-[90vh] max-w-2xl overflow-hidden rounded-3xl bg-white p-3 shadow-2xl">
+      <div class="mb-2 flex items-center justify-between px-2 pt-1">
+        <p id="modalCaption" class="text-sm font-bold text-slate-900">Worker Selfie</p>
+        <button type="button" id="btnCloseModal" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200">
+          Close &times;
+        </button>
+      </div>
+      <img id="modalImage" src="" alt="Full resolution worker selfie" class="max-h-[78vh] w-auto rounded-2xl object-contain" />
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const bossClient = window.OneSabas.createBossClient();
+      const esc = window.OneSabas.escapeHtml;
+
+      const adminToast = document.getElementById("adminToast");
+      const loginSection = document.getElementById("loginSection");
+      const dashboardSection = document.getElementById("dashboardSection");
+      const bossLoginForm = document.getElementById("bossLoginForm");
+      const bossNameInput = document.getElementById("bossName");
+      const bossPasswordInput = document.getElementById("bossPassword");
+      const btnLoginSubmit = document.getElementById("btnLoginSubmit");
+      const btnSignOut = document.getElementById("btnSignOut");
+      const bossIdentityBadge = document.getElementById("bossIdentityBadge");
+
+      const btnRefreshAdmin = document.getElementById("btnRefreshAdmin");
+      const btnExportCsv = document.getElementById("btnExportCsv");
+      const exportCountLabel = document.getElementById("exportCountLabel");
+
+      const kpiShowing = document.getElementById("kpiShowing");
+      const kpiPending = document.getElementById("kpiPending");
+      const kpiApproved = document.getElementById("kpiApproved");
+      const kpiRejected = document.getElementById("kpiRejected");
+      const kpiToday = document.getElementById("kpiToday");
+
+      const filterSearch = document.getElementById("filterSearch");
+      const filterStatus = document.getElementById("filterStatus");
+      const filterType = document.getElementById("filterType");
+      const filterDateFrom = document.getElementById("filterDateFrom");
+      const filterDateTo = document.getElementById("filterDateTo");
+      const btnResetFilters = document.getElementById("btnResetFilters");
+      const attendanceTableBody = document.getElementById("attendanceTableBody");
+
+      const selfieModal = document.getElementById("selfieModal");
+      const modalImage = document.getElementById("modalImage");
+      const modalCaption = document.getElementById("modalCaption");
+      const btnCloseModal = document.getElementById("btnCloseModal");
+
+      let currentUser = null;
+      let allRecords = [];
+      let filteredRecords = [];
+
+      function showToast(msg, variant) {
+        adminToast.className = "mb-6 rounded-2xl border p-4 text-sm font-medium ";
+        if (variant === "error") {
+          adminToast.className += "border-rose-200 bg-rose-50 text-rose-800";
+        } else {
+          adminToast.className += "border-emerald-200 bg-emerald-50 text-emerald-800";
+        }
+        adminToast.textContent = msg;
+        adminToast.classList.remove("hidden");
+      }
+
+      function hideToast() {
+        adminToast.classList.add("hidden");
+      }
+
+      function statusBadge(status) {
+        if (status === "APPROVED") {
+          return '<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">APPROVED</span>';
+        }
+        if (status === "REJECTED") {
+          return '<span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800">REJECTED</span>';
+        }
+        return '<span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">PENDING</span>';
+      }
+
+      function applyFiltersAndRender() {
+        const q = filterSearch.value.trim().toLowerCase();
+        const st = filterStatus.value;
+        const tp = filterType.value;
+        const fromYmd = filterDateFrom.value;
+        const toYmd = filterDateTo.value;
+
+        filteredRecords = allRecords.filter((rec) => {
+          if (st !== "ALL" && rec.status !== st) return false;
+          if (tp !== "ALL" && rec.attendance_type !== tp) return false;
+
+          const recYmd = window.OneSabas.formatDateYMD(rec.created_at);
+          if (fromYmd && recYmd < fromYmd) return false;
+          if (toYmd && recYmd > toYmd) return false;
+
+          if (q) {
+            const haystack = [
+              rec.employee_name,
+              rec.employee_id,
+              rec.address,
+              rec.notes,
+              rec.status
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+          return true;
+        });
+
+        // Update KPIs
+        const todayYmd = window.OneSabas.formatDateYMD(new Date().toISOString());
+        kpiShowing.textContent = String(filteredRecords.length);
+        kpiPending.textContent = String(filteredRecords.filter((r) => r.status === "PENDING").length);
+        kpiApproved.textContent = String(filteredRecords.filter((r) => r.status === "APPROVED").length);
+        kpiRejected.textContent = String(filteredRecords.filter((r) => r.status === "REJECTED").length);
+        kpiToday.textContent = String(allRecords.filter((r) => window.OneSabas.formatDateYMD(r.created_at) === todayYmd).length);
+        exportCountLabel.textContent = String(filteredRecords.length);
+
+        if (filteredRecords.length === 0) {
+          attendanceTableBody.innerHTML = `
+            <tr>
+              <td colspan="7" class="px-4 py-12 text-center">
+                <p class="font-semibold text-slate-700">No attendance records match the current filters.</p>
+                <p class="mt-1 text-xs text-slate-400">Try clearing filters or refreshing data.</p>
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        attendanceTableBody.innerHTML = filteredRecords
+          .map((rec) => {
+            const typeLabel = rec.attendance_type === "CLOCK_OUT" ? "Clock Out" : "Clock In";
+            const typeBadgeClass = rec.attendance_type === "CLOCK_OUT"
+              ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+              : "bg-sky-50 text-sky-700 border-sky-200";
+            const osmUrl = `https://www.openstreetmap.org/?mlat=${rec.latitude.toFixed(6)}&mlon=${rec.longitude.toFixed(6)}#map=17/${rec.latitude.toFixed(6)}/${rec.longitude.toFixed(6)}`;
+
+            const thumbHtml = rec.signed_selfie_url
+              ? `<img src="${esc(rec.signed_selfie_url)}" alt="Selfie" data-selfie-url="${esc(rec.signed_selfie_url)}" data-selfie-caption="${esc(rec.employee_name)} — ${esc(window.OneSabas.formatDateTime(rec.created_at))}" class="js-open-selfie h-12 w-12 cursor-zoom-in rounded-xl border border-slate-200 object-cover shadow-sm" />`
+              : `<span class="text-xs text-slate-400">—</span>`;
+
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="whitespace-nowrap px-4 py-3.5 align-top">
+                  <p class="font-semibold text-slate-900">${esc(window.OneSabas.formatDateTime(rec.created_at))}</p>
+                  <p class="font-mono text-[11px] text-slate-400">${esc(rec.id.slice(0, 8))}</p>
+                </td>
+                <td class="px-4 py-3.5 align-top">
+                  <p class="font-bold text-slate-900">${esc(rec.employee_name)}</p>
+                  ${rec.employee_id ? `<p class="text-xs text-slate-500">ID: ${esc(rec.employee_id)}</p>` : ""}
+                  ${rec.notes ? `<p class="mt-1 text-xs italic text-slate-500">"${esc(rec.notes)}"</p>` : ""}
+                </td>
+                <td class="whitespace-nowrap px-4 py-3.5 align-top">
+                  <span class="rounded-lg border px-2.5 py-0.5 text-xs font-bold ${typeBadgeClass}">${esc(typeLabel)}</span>
+                </td>
+                <td class="px-4 py-3.5 align-top">${thumbHtml}</td>
+                <td class="max-w-xs px-4 py-3.5 align-top">
+                  <p class="line-clamp-2 text-xs font-medium text-slate-800">${esc(rec.address)}</p>
+                  <a href="${esc(osmUrl)}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block font-mono text-[11px] font-semibold text-emerald-700 hover:underline">
+                    ${rec.latitude.toFixed(5)}, ${rec.longitude.toFixed(5)} &nearr;
+                  </a>
+                </td>
+                <td class="whitespace-nowrap px-4 py-3.5 align-top">
+                  ${statusBadge(rec.status)}
+                  ${rec.reviewed_at ? `<p class="mt-1 text-[11px] text-slate-400">${esc(window.OneSabas.formatDateTime(rec.reviewed_at))}</p>` : ""}
+                </td>
+                <td class="whitespace-nowrap px-4 py-3.5 text-right align-top">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-action="APPROVED"
+                      data-id="${esc(rec.id)}"
+                      ${rec.status === "APPROVED" ? "disabled" : ""}
+                      class="js-row-status rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      data-action="REJECTED"
+                      data-id="${esc(rec.id)}"
+                      ${rec.status === "REJECTED" ? "disabled" : ""}
+                      class="js-row-status rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      async function fetchRecords() {
+        btnRefreshAdmin.disabled = true;
+        btnRefreshAdmin.textContent = "Refreshing...";
+        try {
+          const { data, error } = await bossClient
+            .from("attendance")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(1000);
+
+          if (error) throw error;
+          allRecords = await window.OneSabas.attachSignedSelfieUrls(bossClient, data || [], 3600);
+          applyFiltersAndRender();
+        } catch (err) {
+          showToast("Error loading attendance table: " + (err.message || "Unknown error"), "error");
+        } finally {
+          btnRefreshAdmin.disabled = false;
+          btnRefreshAdmin.textContent = "Refresh Data";
+        }
+      }
+
+      async function updateRowStatus(recordId, newStatus, btn) {
+        hideToast();
+        btn.disabled = true;
+        try {
+          const reviewedAt = new Date().toISOString();
+          const { data, error } = await bossClient
+            .from("attendance")
+            .update({
+              status: newStatus,
+              reviewed_at: reviewedAt,
+              reviewed_by: currentUser.id
+            })
+            .eq("id", recordId)
+            .select()
+            .single();
+
+          if (error) throw error;
+
+          allRecords = allRecords.map((r) =>
+            r.id === recordId
+              ? { ...r, status: data.status, reviewed_at: data.reviewed_at, reviewed_by: data.reviewed_by }
+              : r
+          );
+          applyFiltersAndRender();
+          showToast(`Updated ${data.employee_name} to ${newStatus}.`, "success");
+        } catch (err) {
+          btn.disabled = false;
+          showToast("Failed to update record: " + (err.message || "Permission denied"), "error");
+        }
+      }
+
+      function csvCell(val) {
+        const s = String(val ?? "");
+        if (/[",\r\n]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      async function exportFilteredCsv() {
+        hideToast();
+        if (filteredRecords.length === 0) {
+          showToast("No records match the current filter to export.", "error");
+          return;
+        }
+
+        btnExportCsv.disabled = true;
+        try {
+          // Generate 7-day signed selfie links for CSV report
+          const rowsWith7dUrls = await window.OneSabas.attachSignedSelfieUrls(
+            bossClient,
+            filteredRecords,
+            604800
+          );
+
+          const headers = [
+            "Record ID",
+            "Timestamp (MYT)",
+            "Timestamp (ISO)",
+            "Employee Name",
+            "Employee ID",
+            "Attendance Type",
+            "Status",
+            "Latitude",
+            "Longitude",
+            "Accuracy (m)",
+            "OpenStreetMap Address",
+            "Notes",
+            "Reviewed At (MYT)",
+            "Selfie Storage Path",
+            "Selfie Signed URL (7 Days)"
+          ];
+
+          const lines = [headers.map(csvCell).join(",")];
+          for (const r of rowsWith7dUrls) {
+            lines.push(
+              [
+                r.id,
+                window.OneSabas.formatDateTime(r.created_at),
+                r.created_at,
+                r.employee_name,
+                r.employee_id || "",
+                r.attendance_type,
+                r.status,
+                r.latitude,
+                r.longitude,
+                r.accuracy_meters ?? "",
+                r.address,
+                r.notes || "",
+                r.reviewed_at ? window.OneSabas.formatDateTime(r.reviewed_at) : "",
+                r.selfie_path,
+                r.signed_selfie_url || ""
+              ]
+                .map(csvCell)
+                .join(",")
+            );
+          }
+
+          // UTF-8 BOM for clean Excel opening
+          const csvContent = "\uFEFF" + lines.join("\r\n");
+          const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const todayYmd = window.OneSabas.formatDateYMD(new Date().toISOString());
+
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `one-sabas-attendance-${todayYmd}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          showToast(`Exported ${rowsWith7dUrls.length} attendance record(s) to CSV.`, "success");
+        } catch (err) {
+          showToast("CSV export failed: " + (err.message || "Unexpected error"), "error");
+        } finally {
+          btnExportCsv.disabled = false;
+        }
+      }
+
+      // Filter listeners
+      [filterSearch, filterStatus, filterType, filterDateFrom, filterDateTo].forEach((el) => {
+        el.addEventListener("input", applyFiltersAndRender);
+        el.addEventListener("change", applyFiltersAndRender);
+      });
+
+      btnResetFilters.addEventListener("click", () => {
+        filterSearch.value = "";
+        filterStatus.value = "ALL";
+        filterType.value = "ALL";
+        filterDateFrom.value = "";
+        filterDateTo.value = "";
+        applyFiltersAndRender();
+      });
+
+      document.querySelectorAll(".js-quick-range").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const range = btn.getAttribute("data-range");
+          const now = new Date();
+          const todayStr = window.OneSabas.formatDateYMD(now.toISOString());
+          if (range === "TODAY") {
+            filterDateFrom.value = todayStr;
+            filterDateTo.value = todayStr;
+          } else if (range === "7DAYS") {
+            const past = new Date(now.getTime() - 6 * 24 * 3600 * 1000);
+            filterDateFrom.value = window.OneSabas.formatDateYMD(past.toISOString());
+            filterDateTo.value = todayStr;
+          } else {
+            filterDateFrom.value = "";
+            filterDateTo.value = "";
+          }
+          applyFiltersAndRender();
+        });
+      });
+
+      document.addEventListener("click", (e) => {
+        const rowBtn = e.target.closest(".js-row-status");
+        if (rowBtn && !rowBtn.disabled) {
+          updateRowStatus(
+            rowBtn.getAttribute("data-id"),
+            rowBtn.getAttribute("data-action"),
+            rowBtn
+          );
+          return;
+        }
+
+        const selfieImg = e.target.closest(".js-open-selfie");
+        if (selfieImg) {
+          modalImage.src = selfieImg.getAttribute("data-selfie-url") || "";
+          modalCaption.textContent = selfieImg.getAttribute("data-selfie-caption") || "Worker Selfie";
+          selfieModal.classList.remove("hidden");
+          selfieModal.classList.add("flex");
+        }
+      });
+
+      btnCloseModal.addEventListener("click", () => {
+        selfieModal.classList.add("hidden");
+        selfieModal.classList.remove("flex");
+        modalImage.src = "";
+      });
+
+      selfieModal.addEventListener("click", (e) => {
+        if (e.target === selfieModal) btnCloseModal.click();
+      });
+
+      btnRefreshAdmin.addEventListener("click", fetchRecords);
+      btnExportCsv.addEventListener("click", exportFilteredCsv);
+
+      function enterAuthenticatedState(user) {
+        currentUser = user;
+        const displayName = (user.user_metadata && user.user_metadata.name) || "Ess";
+        bossIdentityBadge.textContent = `Boss: ${displayName}`;
+        loginSection.classList.add("hidden");
+        dashboardSection.classList.remove("hidden");
+        btnSignOut.classList.remove("hidden");
+        fetchRecords();
+      }
+
+      function enterLoggedOutState() {
+        currentUser = null;
+        allRecords = [];
+        filteredRecords = [];
+        dashboardSection.classList.add("hidden");
+        btnSignOut.classList.add("hidden");
+        loginSection.classList.remove("hidden");
+      }
+
+      bossLoginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        hideToast();
+
+        const email = window.OneSabas.resolveBossEmail(bossNameInput.value);
+        const password = bossPasswordInput.value;
+
+        btnLoginSubmit.disabled = true;
+        btnLoginSubmit.textContent = "Signing in...";
+        try {
+          const { data, error } = await bossClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          if (!window.OneSabas.isBossUser(data.user)) {
+            await bossClient.auth.signOut();
+            throw new Error("Account is not authorized as Boss.");
+          }
+          bossPasswordInput.value = "";
+          enterAuthenticatedState(data.user);
+        } catch (err) {
+          showToast("Login failed: " + (err.message || "Invalid Boss credentials"), "error");
+        } finally {
+          btnLoginSubmit.disabled = false;
+          btnLoginSubmit.textContent = "Sign In as Boss";
+        }
+      });
+
+      btnSignOut.addEventListener("click", async () => {
+        await bossClient.auth.signOut();
+        enterLoggedOutState();
+      });
+
+      (async function initSession() {
+        const { data } = await bossClient.auth.getSession();
+        const user = data && data.session && data.session.user;
+        if (user && window.OneSabas.isBossUser(user)) {
+          enterAuthenticatedState(user);
+        } else {
+          enterLoggedOutState();
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
